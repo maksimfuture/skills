@@ -1,0 +1,31 @@
+function cleanObject<T>(input: T): T {
+  if (_.isArray(input)) {
+    const cleaned = input
+      .map((item) => (_.isObject(item) ? cleanObject(item) : item))
+      .filter((item) => !isEmpty(item));
+    return cleaned as unknown as T;
+  }
+
+  if (_.isPlainObject(input)) {
+    const result = _.transform(
+      input as Record<string, any>,
+      (acc, value, key) => {
+        const cleanedValue = _.isObject(value) ? cleanObject(value) : value;
+        if (!isEmpty(cleanedValue)) {
+          acc[key] = cleanedValue;
+        }
+      },
+      {} as Record<string, any>,
+    );
+    return result as T;
+  }
+
+  return input;
+}
+
+function isEmpty(value: unknown): boolean {
+  if (_.isNil(value)) return true;
+  if (value === '') return true;
+  if (_.isArray(value) || _.isPlainObject(value)) return _.isEmpty(value);
+  return false;
+}
