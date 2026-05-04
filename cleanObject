@@ -1,21 +1,26 @@
-function cleanObject<T>(input: T): T {
+type JsonPrimitive = string | number | boolean | null | undefined;
+type JsonValue = JsonPrimitive | JsonObject | JsonArray;
+type JsonObject = { [key: string]: JsonValue };
+type JsonArray = JsonValue[];
+
+function cleanObject<T extends JsonValue>(input: T): T {
   if (_.isArray(input)) {
     const cleaned = input
-      .map((item) => (_.isObject(item) ? cleanObject(item) : item))
-      .filter((item) => !isEmpty(item));
-    return cleaned as unknown as T;
+      .map((item): JsonValue => (_.isObject(item) ? cleanObject(item) : item))
+      .filter((item): item is JsonValue => !isEmpty(item));
+    return cleaned as T;
   }
 
   if (_.isPlainObject(input)) {
     const result = _.transform(
-      input as Record<string, any>,
-      (acc, value, key) => {
+      input as JsonObject,
+      (acc: JsonObject, value: JsonValue, key: string) => {
         const cleanedValue = _.isObject(value) ? cleanObject(value) : value;
         if (!isEmpty(cleanedValue)) {
           acc[key] = cleanedValue;
         }
       },
-      {} as Record<string, any>,
+      {} as JsonObject,
     );
     return result as T;
   }
